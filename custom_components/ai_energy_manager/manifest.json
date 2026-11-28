@@ -1,0 +1,15 @@
+{
+  "domain": "ai_energy_manager",
+  "name": "AI Energy Manager",
+  "version": "2.0.0",
+  "documentation": "https://github.com/mooizopunt/AI-Energy-Manager",
+  "issue_tracker": "https://github.com/mooizopunt/AI-Energy-Manager/issues",
+  "codeowners": [
+    "@mooizopunt"
+  ],
+  "iot_class": "cloud_polling",
+  "config_flow": true,
+  "dependencies": [
+    "persistent_notification"
+  ]
+}

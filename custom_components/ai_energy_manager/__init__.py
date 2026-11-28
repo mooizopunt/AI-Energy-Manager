@@ -5,6 +5,9 @@ import logging
 import math
 import statistics
 import uuid
+from pathlib import Path
+from homeassistant.components import frontend, panel_custom
+from homeassistant.components.http import StaticPathConfig
 import voluptuous as vol
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
@@ -16,6 +19,19 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(hass, entry):
     cfg = dict(entry.data)
+    panel_url = "/api/ai_energy_manager/panel.js"
+    if not hass.data.get("ai_energy_manager_static_registered"):
+        await hass.http.async_register_static_paths([
+            StaticPathConfig(panel_url, str(Path(__file__).parent / "frontend" / "panel.js"), False)
+        ])
+        hass.data["ai_energy_manager_static_registered"] = True
+    await panel_custom.async_register_panel(
+        hass, webcomponent_name="aem-energy-panel",
+        frontend_url_path="ai-energy-manager-live",
+        sidebar_title="AI Energie Manager", sidebar_icon="mdi:lightning-bolt",
+        module_url=panel_url + "?v=2.0.1", embed_iframe=False,
+        require_admin=True, config={"sensors": cfg.get("sensors", {})}
+    )
     store = Store(hass, 1, DOMAIN)
     data = await store.async_load() or {"samples": [], "reports": [], "pending": {}}
     lock = asyncio.Lock()
@@ -147,6 +163,7 @@ async def async_setup_entry(hass, entry):
         active = False
         hass.services.async_remove(DOMAIN,"analyze")
         hass.states.async_remove("sensor.ai_energy_manager")
+        frontend.async_remove_panel(hass, "ai-energy-manager-live")
     entry.async_on_unload(cleanup)
     publish()
     return True

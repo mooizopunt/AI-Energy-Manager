@@ -1,5 +1,7 @@
 from datetime import timedelta
 from .providers import request, local_analysis, ProviderError
+from .discovery import discover, history
+from homeassistant.exceptions import HomeAssistantError
 import asyncio
 import json
 import logging
@@ -20,6 +22,9 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(hass, entry):
     cfg = {**entry.data, **entry.options}
+    cfg["sensors"] = dict(cfg.get("sensors", {}))
+    for entity in cfg.get("plugs", []):
+        cfg["sensors"]["device:"+entity] = entity
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     panel_url = "/api/ai_energy_manager/panel.js"
     if not hass.data.get("ai_energy_manager_static_registered"):
@@ -31,8 +36,8 @@ async def async_setup_entry(hass, entry):
         hass, webcomponent_name="aem-energy-panel",
         frontend_url_path="ai-energy-manager-live",
         sidebar_title="AI Energie Manager", sidebar_icon="mdi:lightning-bolt",
-        module_url=panel_url + "?v=2.1.0", embed_iframe=False,
-        require_admin=True, config={"sensors": cfg.get("sensors", {})}
+        module_url=panel_url + "?v=2.1.1", embed_iframe=False,
+        require_admin=True, config={"sensors": cfg.get("sensors", {}), "entry_id": entry.entry_id}
     )
     store = Store(hass, 1, DOMAIN)
     data = await store.async_load() or {"samples": [], "reports": [], "pending": {}}
@@ -40,6 +45,7 @@ async def async_setup_entry(hass, entry):
     analysis_lock = asyncio.Lock()
     active = True
     last_error = ""
+    historic = {}
     async def save():
         async with lock:
             await store.async_save(data)
@@ -50,6 +56,7 @@ async def async_setup_entry(hass, entry):
         hass.states.async_set("sensor.ai_energy_manager", status, {
             "friendly_name": "AI Energy Manager",
             "foutmelding": last_error,
+            "historie": historic,
             "leverancier": cfg.get("provider","openai"),
             "analysebron": report.get("source",""),
             "advies": report.get("advice", "Nog geen analyse"),
@@ -164,9 +171,17 @@ async def async_setup_entry(hass, entry):
     async def monthly(now):
         if now.day == 1:
             await analyze(30)
+    async def refresh_history(call=None):
+        nonlocal historic
+        try:
+            historic = await history(hass,cfg["sensors"],7)
+        except Exception as exc:
+            _LOGGER.warning("Recorder historie niet beschikbaar: %s",type(exc).__name__)
+        publish()
     async def manual(call):
         await analyze(call.data.get("days",1))
     hass.services.async_register(DOMAIN,"analyze",manual,schema=vol.Schema({vol.Optional("days",default=1):vol.All(vol.Coerce(int),vol.In([1,7,30]))}))
+    hass.services.async_register(DOMAIN,"refresh_history",refresh_history)
     entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action",decision))
     entry.async_on_unload(async_track_time_interval(hass,collect,timedelta(minutes=5)))
     entry.async_on_unload(async_track_time_change(hass,daily,hour=[7,22],minute=0,second=0))
@@ -176,10 +191,12 @@ async def async_setup_entry(hass, entry):
         nonlocal active
         active = False
         hass.services.async_remove(DOMAIN,"analyze")
+        hass.services.async_remove(DOMAIN,"refresh_history")
         hass.states.async_remove("sensor.ai_energy_manager")
         frontend.async_remove_panel(hass, "ai-energy-manager-live")
     entry.async_on_unload(cleanup)
     await collect()
+    entry.async_create_background_task(hass,refresh_history(),"aem_history")
     return True
 
 async def async_reload_entry(hass, entry):

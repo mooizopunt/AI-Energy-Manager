@@ -2,7 +2,7 @@ import json
 from urllib.parse import urlsplit
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-MODELS = {"openai":"gpt-4.1-mini","groq":"llama-3.3-70b-versatile","gemini":"gemini-2.5-flash","openrouter":"openrouter/free","claude":"claude-haiku-4-5","deepseek":"deepseek-chat","ollama":"llama3.2","lmstudio":"","none":""}
+MODELS = {"openai":"gpt-4.1-mini","groq":"openai/gpt-oss-120b","gemini":"gemini-2.5-flash","openrouter":"openrouter/free","claude":"claude-haiku-4-5","deepseek":"deepseek-chat","ollama":"llama3.2","lmstudio":"","none":""}
 URLS = {"openai":"https://api.openai.com/v1","groq":"https://api.groq.com/openai/v1","gemini":"https://generativelanguage.googleapis.com/v1beta/openai","openrouter":"https://openrouter.ai/api/v1","deepseek":"https://api.deepseek.com/v1","claude":"https://api.anthropic.com/v1"}
 
 class ProviderError(RuntimeError):
@@ -13,6 +13,8 @@ async def request(hass, cfg, prompt, payload):
     if provider == "none":
         return local_analysis(payload)
     model = cfg.get("model") or MODELS[provider]
+    if provider == "groq" and model in ("llama-3.3-70b-versatile","gpt-4.1-mini"):
+        model = MODELS[provider]
     key = cfg.get("api_key","")
     base = URLS.get(provider)
     if provider in ("ollama","lmstudio"):

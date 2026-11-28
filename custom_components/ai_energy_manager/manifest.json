@@ -1,7 +1,7 @@
 {
   "domain": "ai_energy_manager",
   "name": "AI Energy Manager",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "documentation": "https://github.com/mooizopunt/AI-Energy-Manager",
   "issue_tracker": "https://github.com/mooizopunt/AI-Energy-Manager/issues",
   "codeowners": [
@@ -13,6 +13,8 @@
     "persistent_notification",
     "http",
     "frontend",
-    "panel_custom"
+    "panel_custom",
+    "energy",
+    "recorder"
   ]
 }

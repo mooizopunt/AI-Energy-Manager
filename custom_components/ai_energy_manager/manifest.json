@@ -1,7 +1,7 @@
 {
   "domain": "ai_energy_manager",
   "name": "AI Energy Manager",
-  "version": "2.0.2",
+  "version": "2.1.0",
   "documentation": "https://github.com/mooizopunt/AI-Energy-Manager",
   "issue_tracker": "https://github.com/mooizopunt/AI-Energy-Manager/issues",
   "codeowners": [

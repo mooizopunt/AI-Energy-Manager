@@ -11,3 +11,6 @@ Gebruik actie ai_energy_manager.analyze met days: 1, 7 of 30. Dashboard: zie das
 
 ## 2.0.1 – Automatisch dashboard
 Na update en herstart verschijnt AI Energie Manager automatisch in de zijbalk voor beheerders. Open `/ai-energy-manager-live`. Geen YAML nodig. Een eerder handmatig aangemaakt dashboard blijft behouden. Actuele sensorwaarden, advies en analyseknoppen zijn beschikbaar; historische grafieken en gevalideerde besparingen volgen later. Telefoongoedkeuring blijft ongewijzigd.
+
+## 2.1.0
+Wijzig leverancier via Instellingen > Apparaten en diensten > AI Energy Manager > Configureren. Groq is standaard voor nieuwe installaties; bestaande OpenAI-instellingen blijven behouden. Kies groq, vul een Groq-sleutel in en laat model leeg voor de standaard. Opslaan voert een echte testaanvraag uit zonder energiegegevens. Sensoren worden voorgesteld op basis van unieke naamovereenkomsten; controleer deze. Lokale fallback is standaard actief; geen gegevens naar andere externe leveranciers. Ollama/LM Studio: geef bereikbaar serveradres inclusief /v1 en model op. Localhost verwijst naar HA zelf. Kies none voor volledig lokale berekeningen. Historie blijft behouden. Provider-adapters zijn nog niet live getest.

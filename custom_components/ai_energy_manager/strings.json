@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AI Energy Manager",
+        "description": "Select energy sensors. API data is sent to OpenAI. Leave unavailable sensors empty.",
+        "data": {
+          "api_key": "OpenAI API key",
+          "model": "Model",
+          "notify_service": "Phone notify service",
+          "price_attribute": "Price forecast attribute",
+          "jacuzzi_target": "Jacuzzi target temperature",
+          "approved_script": "Optional approved script",
+          "grid_import": "Grid import",
+          "grid_export": "Grid export",
+          "grid_power": "Grid power",
+          "solar": "Solar",
+          "gas": "Gas",
+          "jacuzzi_temperature": "Jacuzzi temperature",
+          "jacuzzi_power": "Jacuzzi power",
+          "washer_power": "Washer power",
+          "airco_power": "Air conditioning power",
+          "plug_power": "Plug power",
+          "outdoor_temperature": "Outdoor temperature",
+          "price": "Dynamic price"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Only one instance is supported."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+analyze:
+  name: Energieanalyse
+  description: Analyseer de beschikbare energiehistorie.
+  fields:
+    days:
+      default: 1
+      selector:
+        select:
+          options:
+            - "1"
+            - "7"
+            - "30"

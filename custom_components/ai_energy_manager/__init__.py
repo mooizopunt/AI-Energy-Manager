@@ -29,7 +29,7 @@ async def async_setup_entry(hass, entry):
         hass, webcomponent_name="aem-energy-panel",
         frontend_url_path="ai-energy-manager-live",
         sidebar_title="AI Energie Manager", sidebar_icon="mdi:lightning-bolt",
-        module_url=panel_url + "?v=2.0.1", embed_iframe=False,
+        module_url=panel_url + "?v=2.0.2", embed_iframe=False,
         require_admin=True, config={"sensors": cfg.get("sensors", {})}
     )
     store = Store(hass, 1, DOMAIN)
@@ -37,6 +37,7 @@ async def async_setup_entry(hass, entry):
     lock = asyncio.Lock()
     analysis_lock = asyncio.Lock()
     active = True
+    last_error = ""
     async def save():
         async with lock:
             await store.async_save(data)
@@ -46,6 +47,7 @@ async def async_setup_entry(hass, entry):
         report = data["reports"][-1] if data["reports"] else {}
         hass.states.async_set("sensor.ai_energy_manager", status, {
             "friendly_name": "AI Energy Manager",
+            "foutmelding": last_error,
             "advies": report.get("advice", "Nog geen analyse"),
             "laatste_analyse": report.get("time"),
             "meetpunten": len(data["samples"]),
@@ -70,7 +72,7 @@ async def async_setup_entry(hass, entry):
         data["pending"] = {k:v for k,v in data["pending"].items() if v["expires"] > dt_util.utcnow().isoformat()}
         await save()
         if not analysis_lock.locked():
-            publish()
+            publish("Analyse mislukt" if last_error else "Gereed")
     def summarize(days):
         cutoff = (dt_util.utcnow() - timedelta(days=days)).isoformat()
         buckets = {}
@@ -93,9 +95,11 @@ async def async_setup_entry(hass, entry):
             except Exception:
                 _LOGGER.warning("Telefoonmelding mislukt")
     async def analyze(days=1):
+        nonlocal last_error
         if not active or analysis_lock.locked():
             return
         async with analysis_lock:
+            last_error = ""
             publish("Analyse bezig")
             try:
                 price = hass.states.get(cfg["sensors"].get("price","sensor.nonexistent"))
@@ -106,7 +110,7 @@ async def async_setup_entry(hass, entry):
                 session = async_get_clientsession(hass)
                 async with session.post("https://api.openai.com/v1/chat/completions", headers={"Authorization":"Bearer "+cfg["api_key"]}, json={"model":cfg["model"],"messages":[{"role":"system","content":prompt},{"role":"user","content":json.dumps(payload,default=str)}],"response_format":{"type":"json_object"},"max_completion_tokens":2500}, timeout=90) as response:
                     if response.status != 200:
-                        raise RuntimeError("OpenAI HTTP "+str(response.status))
+                        raise RuntimeError("OpenAI HTTP "+str(response.status)+": "+{400:"Ongeldige aanvraag",401:"API-sleutel ongeldig",403:"Geen toegang",404:"Model of endpoint niet beschikbaar",429:"Quota of verzoeklimiet bereikt; controleer API billing",500:"Serverfout",503:"Dienst tijdelijk niet beschikbaar"}.get(response.status,"Onverwachte HTTP-status"))
                     result = json.loads((await response.json())["choices"][0]["message"]["content"])
                 if not active:
                     return
@@ -129,7 +133,8 @@ async def async_setup_entry(hass, entry):
                     await notify(p["title"]+"\n"+p["reason"]+"\nScript: "+cfg["approved_script"], [{"action":"AEM_Y_"+token,"title":"Goedkeuren"},{"action":"AEM_N_"+token,"title":"Afwijzen"}])
                 publish()
             except Exception as exc:
-                _LOGGER.error("Energieanalyse mislukt: %s", type(exc).__name__)
+                last_error = str(exc) if isinstance(exc, RuntimeError) and str(exc).startswith("OpenAI HTTP ") else type(exc).__name__
+                _LOGGER.error("Energieanalyse mislukt: %s", last_error)
                 publish("Analyse mislukt")
     async def decision(event):
         action = event.data.get("action","")

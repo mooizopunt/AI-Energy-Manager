@@ -1,0 +1,16 @@
+title: AI Energie Manager
+views:
+  - title: Energieadvies
+    cards:
+      - type: entities
+        entities:
+          - sensor.ai_energy_manager
+      - type: markdown
+        content: "{{ state_attr('sensor.ai_energy_manager', 'advies') or 'Nog geen analyse' }}"
+      - type: button
+        name: Analyse starten
+        tap_action:
+          action: perform-action
+          perform_action: ai_energy_manager.analyze
+          data:
+            days: 1
